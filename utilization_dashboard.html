@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staffing & Utilization Engine — Free Interactive Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0B0F1A; --card: #111827; --card-border: #1E293B; --text: #E2E8F0;
+  --dim: #64748B; --accent: #6EE7B7; --accent2: #818CF8; --accent3: #F9A8D4;
+  --accent4: #FCD34D; --warn: #FB7185; --surface: #1E293B;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; padding-bottom: 40px; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+.card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 20px 24px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.full-span { grid-column: 1 / -1; }
+
+/* Header */
+.header { padding: 28px 32px 20px; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+.header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+.header .sub { color: var(--dim); font-size: 12px; }
+
+.content { padding: 0 32px; }
+
+/* KPI Cards */
+.kpi { padding: 20px 24px; }
+.kpi-label { color: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.kpi-value { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.kpi-sub { color: var(--dim); font-size: 12px; margin-top: 4px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 6px; margin-top: 24px; flex-wrap: wrap; }
+.tab { background: transparent; border: 1px solid transparent; color: var(--dim); padding: 8px 18px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; transition: all 0.2s; }
+.tab.active { background: linear-gradient(135deg, rgba(110,231,183,0.12), rgba(129,140,248,0.12)); border-color: rgba(110,231,183,0.25); color: var(--accent); }
+.tab:hover:not(.active) { color: var(--text); }
+
+/* Edit button */
+.edit-btn { background: transparent; border: 1px solid var(--card-border); color: var(--dim); padding: 8px 16px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; }
+.edit-btn.active { background: rgba(110,231,183,0.12); border-color: var(--accent); color: var(--accent); }
+
+/* Utilization bar */
+.util-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.util-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; }
+.util-track { flex: 1; height: 10px; background: var(--surface); border-radius: 5px; position: relative; overflow: hidden; }
+.util-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 5px; transition: width 0.5s ease; }
+.util-target { position: absolute; top: -2px; width: 2px; height: 14px; background: var(--dim); border-radius: 1px; }
+.util-pct { color: var(--dim); font-size: 12px; width: 42px; text-align: right; flex-shrink: 0; }
+
+/* Tables */
+table { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 12px; }
+th { padding: 8px 10px; font-weight: 600; color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+td { padding: 10px; }
+.trow { background: rgba(30,41,59,0.5); }
+.trow td:first-child { border-radius: 8px 0 0 8px; }
+.trow td:last-child { border-radius: 0 8px 8px 0; }
+
+/* Inline input */
+.mini-input { display: inline-flex; align-items: center; gap: 2px; background: var(--surface); border-radius: 6px; padding: 2px 8px; border: 1px solid #334155; }
+.mini-input input { background: transparent; border: none; color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; outline: none; text-align: right; }
+.mini-input .prefix, .mini-input .suffix { color: var(--dim); font-size: 12px; }
+
+/* Matrix */
+.matrix-cell { text-align: center; padding: 6px; border-radius: 8px; min-width: 70px; }
+.matrix-cell input { background: transparent; border: none; color: var(--accent); font-size: 13px; font-weight: 600; width: 45px; text-align: center; outline: none; font-family: 'JetBrains Mono', monospace; }
+
+/* Project cards */
+.proj-card .proj-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.proj-card .proj-name { font-size: 15px; font-weight: 700; }
+.proj-card .proj-retainer { font-size: 20px; font-weight: 700; color: var(--accent); }
+.badge { padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 600; display: inline-block; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.metric-box { background: var(--bg); border-radius: 8px; padding: 8px 10px; text-align: center; }
+.metric-label { font-size: 10px; color: var(--dim); margin-bottom: 2px; }
+.metric-val { font-size: 15px; font-weight: 700; }
+.team-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 8px; background: rgba(11,15,26,0.5); border-radius: 6px; margin-bottom: 4px; }
+
+/* Bar chart */
+.bar-chart { display: flex; align-items: flex-end; gap: 12px; height: 180px; padding: 10px 0; }
+.bar-col { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 4px; }
+.bar-stack { width: 100%; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.bar-segment { width: 100%; transition: height 0.5s ease; min-height: 0; }
+.bar-label { font-size: 10px; color: var(--dim); text-align: center; word-break: break-all; }
+.bar-value { font-size: 10px; font-weight: 600; text-align: center; }
+
+/* Scrollable */
+.scroll-x { overflow-x: auto; }
+
+/* Section label */
+.section-label { color: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 14px; }
+
+.footer { margin-top: 32px; padding: 16px 0; border-top: 1px solid var(--card-border); display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
+
+.color-accent { color: var(--accent); }
+.color-accent2 { color: var(--accent2); }
+.color-warn { color: var(--warn); }
+.color-yellow { color: var(--accent4); }
+.fw700 { font-weight: 700; }
+.text-right { text-align: right; }
+.text-left { text-align: left; }
+
+.tab-content { margin-top: 16px; }
+
+@media (max-width: 700px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .content { padding: 0 16px; }
+  .header { padding: 20px 16px 16px; }
+  table { font-size: 11px; }
+  th, td { padding: 6px; }
+  .kpi-value { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="logo">⚡</div>
+    <div>
+      <h1>Staffing & Utilization Engine</h1>
+      <p class="sub mono">See where your margins really come from — and where they leak</p>
+    </div>
+  </div>
+  <button class="edit-btn mono" id="editBtn" onclick="toggleEdit()">✎ Edit Data</button>
+</div>
+
+<div class="content">
+  <div class="grid-4" style="margin-top:20px" id="kpiRow"></div>
+  <div class="tabs" id="tabBar"></div>
+  <div class="tab-content" id="tabContent"></div>
+  <div class="footer mono">
+    <span>Plug in your real numbers — every metric recalculates live</span>
+    <span>Toggle "Edit Data" to start</span>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let editMode = false;
+let activeTab = "overview";
+
+let team = [
+  { id:"T01", name:"You (Founder)", role:"Principal / Lead", monthlyCost:0, availHrs:160, targetUtil:0.85 },
+  { id:"T02", name:"Team Member 1", role:"Junior Specialist", monthlyCost:800, availHrs:160, targetUtil:0.80 },
+  { id:"T03", name:"Team Member 2", role:"Operations Support", monthlyCost:1200, availHrs:160, targetUtil:0.75 },
+  { id:"T04", name:"Team Member 3", role:"Senior Specialist", monthlyCost:2500, availHrs:160, targetUtil:0.80 },
+];
+
+let projects = [
+  { id:"P01", name:"Client Alpha", sector:"Events", tier:"Premium", retainer:5000, status:"Active" },
+  { id:"P02", name:"Client Beta", sector:"E-commerce", tier:"Premium", retainer:5000, status:"Active" },
+  { id:"P03", name:"Client Gamma", sector:"SaaS", tier:"Standard", retainer:2500, status:"Active" },
+  { id:"P04", name:"Client Delta", sector:"E-commerce", tier:"Standard", retainer:2500, status:"Active" },
+  { id:"P05", name:"Client Epsilon", sector:"Events", tier:"Standard", retainer:2500, status:"Active" },
+];
+
+let assignments = [
+  { teamId:"T01", projectId:"P01", hours:8 },
+  { teamId:"T01", projectId:"P02", hours:8 },
+  { teamId:"T01", projectId:"P03", hours:4 },
+  { teamId:"T01", projectId:"P04", hours:4 },
+  { teamId:"T01", projectId:"P05", hours:4 },
+  { teamId:"T02", projectId:"P03", hours:30 },
+  { teamId:"T02", projectId:"P04", hours:30 },
+  { teamId:"T02", projectId:"P01", hours:20 },
+  { teamId:"T03", projectId:"P01", hours:15 },
+  { teamId:"T03", projectId:"P02", hours:15 },
+  { teamId:"T03", projectId:"P05", hours:10 },
+  { teamId:"T04", projectId:"P02", hours:20 },
+  { teamId:"T04", projectId:"P05", hours:15 },
+];
+
+const SECTOR_COLORS = { Events:"#6EE7B7", "E-commerce":"#818CF8", SaaS:"#FCD34D" };
+const TIER_COLORS = { Premium:"#818CF8", Standard:"#6EE7B7" };
+
+// ── HELPERS ──
+const fmt = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
+const pct = n => (n*100).toFixed(1)+'%';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function compute() {
+  const activeProjects = projects.filter(p => p.status === "Active");
+  const personData = team.map(m => {
+    const myA = assignments.filter(a => a.teamId === m.id);
+    const totalHrs = myA.reduce((s,a) => s+a.hours, 0);
+    const costPerHr = m.availHrs > 0 ? m.monthlyCost / m.availHrs : 0;
+    const utilization = m.availHrs > 0 ? totalHrs / m.availHrs : 0;
+    const breakdown = myA.map(a => {
+      const proj = projects.find(p => p.id === a.projectId);
+      const projTotalHrs = assignments.filter(x => x.projectId === a.projectId).reduce((s,x) => s+x.hours, 0);
+      const effRate = proj && projTotalHrs > 0 ? proj.retainer / projTotalHrs : 0;
+      const rev = a.hours * effRate;
+      const cost = a.hours * costPerHr;
+      return { ...a, projectName: proj?.name||'', effectiveRate: effRate, revenue: rev, cost, margin: rev-cost, marginPct: rev>0?(rev-cost)/rev:0 };
+    });
+    const totalRev = breakdown.reduce((s,p) => s+p.revenue, 0);
+    return { ...m, totalHrs, costPerHr, utilization, spare: m.availHrs-totalHrs, breakdown, totalRevenue: totalRev, contribution: totalRev-m.monthlyCost };
+  });
+
+  const projectData = activeProjects.map(p => {
+    const pa = assignments.filter(a => a.projectId === p.id);
+    const totalHrs = pa.reduce((s,a) => s+a.hours, 0);
+    const effRate = totalHrs > 0 ? p.retainer/totalHrs : 0;
+    const peopleCost = pa.reduce((s,a) => {
+      const mem = team.find(m => m.id === a.teamId);
+      return s + (mem && mem.availHrs > 0 ? (mem.monthlyCost/mem.availHrs)*a.hours : 0);
+    }, 0);
+    const margin = p.retainer - peopleCost;
+    const marginPct = p.retainer > 0 ? margin/p.retainer : 0;
+    const mult = peopleCost > 0 && totalHrs > 0 ? effRate/(peopleCost/totalHrs) : 0;
+    const members = pa.map(a => ({...team.find(m => m.id === a.teamId), hours: a.hours}));
+    return { ...p, totalHrs, effectiveRate: effRate, peopleCost, margin, marginPct, multiplier: mult, teamMembers: members, headcount: pa.length };
+  });
+
+  const totalRev = activeProjects.reduce((s,p) => s+p.retainer, 0);
+  const totalCost = team.reduce((s,m) => s+m.monthlyCost, 0);
+  const totalAvail = team.reduce((s,m) => s+m.availHrs, 0);
+  const totalAlloc = assignments.reduce((s,a) => s+a.hours, 0);
+  return { personData, projectData, totalRev, totalCost, grossMargin: totalRev-totalCost, grossMarginPct: totalRev>0?(totalRev-totalCost)/totalRev:0, avgUtil: totalAvail>0?totalAlloc/totalAvail:0, spareHrs: totalAvail-totalAlloc };
+}
+
+// ── RENDER ──
+function toggleEdit() {
+  editMode = !editMode;
+  document.getElementById('editBtn').classList.toggle('active', editMode);
+  document.getElementById('editBtn').textContent = editMode ? '✓ Editing' : '✎ Edit Data';
+  render();
+}
+
+function setTab(t) { activeTab = t; render(); }
+
+function updateTeam(id, field, val) {
+  team = team.map(m => m.id === id ? {...m, [field]: val} : m);
+  render();
+}
+function updateProject(id, field, val) {
+  projects = projects.map(p => p.id === id ? {...p, [field]: val} : p);
+  render();
+}
+function updateAssignment(tid, pid, hrs) {
+  hrs = Number(hrs) || 0;
+  const idx = assignments.findIndex(a => a.teamId === tid && a.projectId === pid);
+  if (hrs <= 0) { if (idx >= 0) assignments.splice(idx, 1); }
+  else if (idx >= 0) assignments[idx].hours = hrs;
+  else assignments.push({ teamId: tid, projectId: pid, hours: hrs });
+  render();
+}
+
+function miniInput(value, onchange, opts={}) {
+  const w = opts.width || 60;
+  const type = opts.type || 'number';
+  const pfx = opts.prefix || '';
+  const sfx = opts.suffix || '';
+  return `<span class="mini-input"><span class="prefix">${pfx}</span><input type="${type}" value="${esc(value)}" style="width:${w}px" onchange="${onchange}" /><span class="suffix">${sfx}</span></span>`;
+}
+
+function utilBar(actual, target) {
+  const a = Math.min(actual, 1);
+  const over = actual > 1;
+  const color = over ? 'var(--warn)' : actual >= target ? 'var(--accent)' : actual >= target*0.7 ? 'var(--accent4)' : 'var(--warn)';
+  return `<div class="util-row">
+    <span class="util-pct mono">${pct(actual)}</span>
+    <div class="util-track">
+      <div class="util-fill" style="width:${a*100}%;background:linear-gradient(90deg,${color}44,${color})"></div>
+      <div class="util-target" style="left:${target*100}%"></div>
+    </div>
+  </div>`;
+}
+
+function barChart(data, valueKey, labelKey, colorFn, fmtFn, maxOverride) {
+  const maxVal = maxOverride || Math.max(...data.map(d => d[valueKey]), 1);
+  return `<div class="bar-chart">${data.map(d => {
+    const v = d[valueKey];
+    const h = Math.max((v/maxVal)*100, 2);
+    const c = colorFn(d);
+    return `<div class="bar-col">
+      <div class="bar-value mono" style="color:${c}">${fmtFn(v)}</div>
+      <div class="bar-stack"><div class="bar-segment" style="height:${h}%;background:${c};border-radius:6px 6px 2px 2px;"></div></div>
+      <div class="bar-label mono">${esc(d[labelKey])}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function stackedBarChart(data, costKey, marginKey, labelKey) {
+  const maxVal = Math.max(...data.map(d => d[costKey]+d[marginKey]), 1);
+  return `<div class="bar-chart">${data.map(d => {
+    const ch = Math.max((d[costKey]/maxVal)*100, 0);
+    const mh = Math.max((d[marginKey]/maxVal)*100, 0);
+    return `<div class="bar-col">
+      <div class="bar-value mono color-accent">${fmt(d[costKey]+d[marginKey])}</div>
+      <div class="bar-stack">
+        <div class="bar-segment" style="height:${mh}%;background:var(--accent);border-radius:6px 6px 0 0;"></div>
+        <div class="bar-segment" style="height:${ch}%;background:rgba(251,113,133,0.4);border-radius:0 0 2px 2px;"></div>
+      </div>
+      <div class="bar-label mono">${esc(d[labelKey])}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function render() {
+  const d = compute();
+
+  // KPIs
+  const gmColor = d.grossMarginPct > 0.4 ? 'var(--accent)' : 'var(--warn)';
+  const utilColor = d.avgUtil > 0.6 ? 'var(--accent)' : d.avgUtil > 0.4 ? 'var(--accent4)' : 'var(--warn)';
+  document.getElementById('kpiRow').innerHTML = [
+    kpiCard('💰','Monthly Revenue', fmt(d.totalRev), `${projects.filter(p=>p.status==="Active").length} active clients`, 'var(--accent)'),
+    kpiCard('📊','Gross Margin', fmt(d.grossMargin), pct(d.grossMarginPct), gmColor),
+    kpiCard('⏱','Team Utilization', pct(d.avgUtil), `${d.spareHrs}h spare capacity`, utilColor),
+    kpiCard('👥','Team Cost Base', fmt(d.totalCost), `${team.length} team members`, 'var(--accent2)'),
+  ].join('');
+
+  // Tabs
+  const tabs = [["overview","Overview"],["people","People"],["projects","Projects"],["matrix","Allocation Matrix"],["arbitrage","Rate Arbitrage"]];
+  document.getElementById('tabBar').innerHTML = tabs.map(([k,l]) =>
+    `<button class="tab mono ${activeTab===k?'active':''}" onclick="setTab('${k}')">${l}</button>`
+  ).join('');
+
+  // Tab content
+  const el = document.getElementById('tabContent');
+  if (activeTab === 'overview') el.innerHTML = renderOverview(d);
+  else if (activeTab === 'people') el.innerHTML = renderPeople(d);
+  else if (activeTab === 'projects') el.innerHTML = renderProjects(d);
+  else if (activeTab === 'matrix') el.innerHTML = renderMatrix(d);
+  else if (activeTab === 'arbitrage') el.innerHTML = renderArbitrage(d);
+}
+
+function kpiCard(icon, label, value, sub, color) {
+  return `<div class="card kpi"><div class="kpi-label mono"><span>${icon}</span> ${label}</div><div class="kpi-value mono" style="color:${color}">${value}</div><div class="kpi-sub mono">${sub}</div></div>`;
+}
+
+function renderOverview(d) {
+  const utilSection = d.personData.map(p => `
+    <div>
+      <div class="util-label"><span style="font-weight:600">${esc(p.name)}</span><span class="mono" style="color:var(--dim)">${p.totalHrs}h / ${p.availHrs}h</span></div>
+      ${utilBar(p.utilization, p.targetUtil)}
+    </div>
+  `).join('');
+
+  const contribChart = `<div class="bar-chart" style="height:160px">${d.personData.map(p => {
+    const maxC = Math.max(...d.personData.map(x => Math.abs(x.contribution)), 1);
+    const h = Math.max((Math.abs(p.contribution)/maxC)*100, 4);
+    const c = p.contribution >= 0 ? 'var(--accent)' : 'var(--warn)';
+    return `<div class="bar-col"><div class="bar-value mono" style="color:${c}">${fmt(p.contribution)}</div><div class="bar-stack"><div class="bar-segment" style="height:${h}%;background:${c};border-radius:6px;"></div></div><div class="bar-label mono">${esc(p.name)}</div></div>`;
+  }).join('')}</div>`;
+
+  return `<div class="grid-2">
+    <div class="card"><div class="section-label mono">Person Utilization</div>${utilSection}</div>
+    <div class="card"><div class="section-label mono">Project Margins (Retainer Breakdown)</div>${stackedBarChart(d.projectData, 'peopleCost', 'margin', 'name')}</div>
+    <div class="card full-span"><div class="section-label mono">Contribution by Person (Revenue − Full Cost)</div>${contribChart}</div>
+  </div>`;
+}
+
+function renderPeople(d) {
+  const rows = d.personData.map(p => {
+    const utilColor = p.utilization >= p.targetUtil ? 'var(--accent)' : p.utilization >= p.targetUtil*0.7 ? 'var(--accent4)' : 'var(--warn)';
+    const cColor = p.contribution >= 0 ? 'var(--accent)' : 'var(--warn)';
+    const nameCell = editMode ? miniInput(p.name, `updateTeam('${p.id}','name',this.value)`, {type:'text',width:90}) : `<strong>${esc(p.name)}</strong>`;
+    const costCell = editMode ? miniInput(p.monthlyCost, `updateTeam('${p.id}','monthlyCost',Number(this.value)||0)`, {prefix:'€',width:50}) : `<span class="color-accent2">${fmt(p.monthlyCost)}</span>`;
+    const availCell = editMode ? miniInput(p.availHrs, `updateTeam('${p.id}','availHrs',Number(this.value)||0)`, {suffix:'h',width:35}) : `${p.availHrs}h`;
+    const targetCell = editMode ? miniInput(Math.round(p.targetUtil*100), `updateTeam('${p.id}','targetUtil',(Number(this.value)||0)/100)`, {suffix:'%',width:30}) : pct(p.targetUtil);
+    return `<tr class="trow">
+      <td>${nameCell}</td><td style="color:var(--dim)">${esc(p.role)}</td>
+      <td class="text-right mono">${costCell}</td><td class="text-right mono">${availCell}</td>
+      <td class="text-right mono">${targetCell}</td><td class="text-right mono fw700">${p.totalHrs}h</td>
+      <td class="text-right mono fw700" style="color:${utilColor}">${pct(p.utilization)}</td>
+      <td class="text-right mono" style="color:${p.spare>0?'var(--dim)':'var(--warn)'}">${p.spare}h</td>
+      <td class="text-right mono color-accent">${fmt(p.totalRevenue)}</td>
+      <td class="text-right mono fw700" style="color:${cColor}">${fmt(p.contribution)}</td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="card"><div class="scroll-x"><table class="mono">
+    <thead><tr>${["Name","Role","Monthly Cost","Avail Hrs","Target Util","Allocated","Actual Util","Spare Hrs","Revenue","Contribution"].map(h =>
+      `<th class="${h==='Name'||h==='Role'?'text-left':'text-right'}">${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div></div>`;
+}
+
+function renderProjects(d) {
+  return `<div class="grid-cards">${d.projectData.map(p => {
+    const nameCell = editMode ? miniInput(p.name, `updateProject('${p.id}','name',this.value)`, {type:'text',width:120}) : esc(p.name);
+    const retainerCell = editMode ? miniInput(p.retainer, `updateProject('${p.id}','retainer',Number(this.value)||0)`, {prefix:'€',width:55}) : fmt(p.retainer);
+    const mColor = p.marginPct > 0.5 ? 'var(--accent)' : 'var(--warn)';
+    const xColor = p.multiplier > 2 ? 'var(--accent)' : 'var(--accent4)';
+    const sc = SECTOR_COLORS[p.sector]||'#6EE7B7';
+    const tc = TIER_COLORS[p.tier]||'#6EE7B7';
+    const membersHtml = p.teamMembers.map(m => `<div class="team-row"><span>${esc(m.name)}</span><span class="mono fw700 color-accent">${m.hours}h</span></div>`).join('');
+    return `<div class="card proj-card">
+      <div class="proj-header">
+        <div><div class="proj-name">${nameCell}</div>
+          <div style="margin-top:6px;display:flex;gap:6px;">
+            <span class="badge mono" style="background:${sc}20;color:${sc}">${esc(p.sector)}</span>
+            <span class="badge mono" style="background:${tc}20;color:${tc}">${esc(p.tier)}</span>
+          </div>
+        </div>
+        <div style="text-align:right"><div class="proj-retainer mono">${retainerCell}</div><div class="mono" style="font-size:10px;color:var(--dim)">/month</div></div>
+      </div>
+      <div class="metric-grid">
+        <div class="metric-box"><div class="metric-label mono">Margin</div><div class="metric-val mono" style="color:${mColor}">${fmt(p.margin)}</div></div>
+        <div class="metric-box"><div class="metric-label mono">Margin %</div><div class="metric-val mono" style="color:${mColor}">${pct(p.marginPct)}</div></div>
+        <div class="metric-box"><div class="metric-label mono">Rate ×</div><div class="metric-val mono" style="color:${xColor}">${p.multiplier.toFixed(1)}x</div></div>
+      </div>
+      <div class="section-label mono" style="font-size:10px">Team (${p.headcount})</div>
+      ${membersHtml}
+      <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--card-border);font-size:11px" class="mono">
+        <span style="color:var(--dim)">${p.totalHrs}h total</span>
+        <span style="color:var(--dim)">Eff. rate: <span class="color-accent fw700">${fmt(p.effectiveRate)}/h</span></span>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderMatrix(d) {
+  const ap = projects.filter(p => p.status === "Active");
+  const headerCells = ap.map(p => `<th style="text-align:center;min-width:80px;color:var(--text);font-size:11px;font-weight:600">${esc(p.name)}<div style="font-size:9px;color:var(--dim);font-weight:400">${fmt(p.retainer)}</div></th>`).join('');
+
+  const bodyRows = team.map(m => {
+    const totalAlloc = assignments.filter(a => a.teamId === m.id).reduce((s,a) => s+a.hours, 0);
+    const util = m.availHrs > 0 ? totalAlloc/m.availHrs : 0;
+    const utilColor = util >= m.targetUtil ? 'var(--accent)' : util > 0.5 ? 'var(--accent4)' : 'var(--warn)';
+    const cells = ap.map(p => {
+      const a = assignments.find(x => x.teamId === m.id && x.projectId === p.id);
+      const hrs = a?.hours || 0;
+      const intensity = Math.min(hrs/40, 1);
+      const bg = hrs > 0 ? `rgba(110,231,183,${0.05+intensity*0.2})` : 'rgba(11,15,26,0.25)';
+      if (editMode) {
+        return `<td class="matrix-cell" style="background:${bg}"><input value="${hrs||''}" placeholder="—" onchange="updateAssignment('${m.id}','${p.id}',this.value)" /></td>`;
+      }
+      const display = hrs > 0 ? `<span class="fw700 color-accent">${hrs}h</span>` : `<span style="color:var(--dim);opacity:0.3">—</span>`;
+      return `<td class="matrix-cell" style="background:${bg}">${display}</td>`;
+    }).join('');
+    return `<tr>
+      <td style="padding:10px;white-space:nowrap"><strong>${esc(m.name)}</strong><div style="font-size:9px;color:var(--dim)">${esc(m.role)} · ${fmt(m.monthlyCost)}/mo</div></td>
+      ${cells}
+      <td style="text-align:center;font-weight:700;color:var(--accent4);font-size:14px">${totalAlloc}h</td>
+      <td style="text-align:center"><span class="fw700" style="color:${utilColor};font-size:13px">${pct(util)}</span></td>
+    </tr>`;
+  }).join('');
+
+  const footerCells = ap.map(p => {
+    const total = assignments.filter(a => a.projectId === p.id).reduce((s,a) => s+a.hours, 0);
+    return `<td style="text-align:center;font-weight:700;color:var(--accent2);font-size:13px;padding:8px">${total}h</td>`;
+  }).join('');
+
+  const editHint = editMode ? ` <span class="color-accent" style="font-style:italic;text-transform:none">— click cells to edit</span>` : '';
+
+  return `<div class="card"><div class="section-label mono">Hours Allocation Matrix${editHint}</div><div class="scroll-x">
+    <table class="mono"><thead><tr>
+      <th class="text-left">Person / Project →</th>${headerCells}
+      <th style="text-align:center;color:var(--accent4)">TOTAL</th>
+      <th style="text-align:center">UTIL %</th>
+    </tr></thead>
+    <tbody>${bodyRows}</tbody>
+    <tfoot><tr style="border-top:2px solid var(--card-border)">
+      <td style="padding:10px;font-weight:700;color:var(--dim);font-size:10px;text-transform:uppercase">Project Total</td>
+      ${footerCells}<td colspan="2"></td>
+    </tr></tfoot>
+    </table></div></div>`;
+}
+
+function renderArbitrage(d) {
+  const rows = d.personData.flatMap(p => p.breakdown.map(pb => {
+    const spread = pb.effectiveRate - p.costPerHr;
+    const sColor = spread >= 0 ? 'var(--accent)' : 'var(--warn)';
+    const mColor = pb.marginPct > 0.5 ? 'var(--accent)' : 'var(--warn)';
+    const mBg = pb.marginPct > 0.5 ? 'rgba(110,231,183,0.12)' : 'rgba(251,113,133,0.12)';
+    return `<tr class="trow">
+      <td class="fw700">${esc(p.name)}</td>
+      <td style="color:var(--dim)">${esc(pb.projectName)}</td>
+      <td class="text-right">${pb.hours}h</td>
+      <td class="text-right color-warn">${fmt(p.costPerHr)}</td>
+      <td class="text-right color-accent">${fmt(pb.effectiveRate)}</td>
+      <td class="text-right fw700" style="color:${sColor}">${fmt(spread)}</td>
+      <td class="text-right"><span class="badge fw700" style="background:${mBg};color:${mColor}">${pct(pb.marginPct)}</span></td>
+      <td class="text-right fw700" style="color:${pb.margin>=0?'var(--accent)':'var(--warn)'}">${fmt(pb.margin)}</td>
+    </tr>`;
+  })).join('');
+
+  const effRateChart = barChart(d.projectData, 'effectiveRate', 'name',
+    p => p.effectiveRate > 100 ? 'var(--accent)' : 'var(--accent4)', v => fmt(v));
+  const multChart = barChart(d.projectData, 'multiplier', 'name',
+    p => p.multiplier > 3 ? 'var(--accent)' : p.multiplier > 1.5 ? 'var(--accent2)' : 'var(--warn)', v => v.toFixed(1)+'x');
+
+  return `<div class="card"><div class="section-label mono">Rate Arbitrage — What You Charge vs What You Pay, Per Assignment</div>
+    <div class="scroll-x"><table class="mono"><thead><tr>
+      ${["Person","Project","Hrs/Mo","Cost/Hr","Bill Rate/Hr","Spread/Hr","Margin %","Monthly Profit"].map(h => `<th class="${h==='Person'||h==='Project'?'text-left':'text-right'}">${h}</th>`).join('')}
+    </tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="grid-2" style="margin-top:14px">
+      <div class="card"><div class="section-label mono">Effective Bill Rate by Project</div>${effRateChart}</div>
+      <div class="card"><div class="section-label mono">Rate Multiplier by Project</div>${multChart}</div>
+    </div>`;
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
