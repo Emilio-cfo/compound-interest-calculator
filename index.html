@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staffing & Utilization Engine — Free Tool for Services Companies</title>
+<meta name="description" content="Free interactive tool for founders of services and project-based companies. Map your team to projects, track utilization, and uncover your real margins.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #06080F;
+  --bg2: #0B0F1A;
+  --card: #111827;
+  --border: #1E293B;
+  --text: #E2E8F0;
+  --dim: #64748B;
+  --accent: #6EE7B7;
+  --accent2: #818CF8;
+  --accent3: #F9A8D4;
+  --warn: #FB7185;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; overflow-x: hidden; }
+.serif { font-family: 'Instrument Serif', serif; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+
+/* ── Grain overlay ── */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── Navigation ── */
+nav {
+  position: fixed; top: 0; width: 100%; z-index: 100;
+  padding: 20px 48px;
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(6,8,15,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(30,41,59,0.5);
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 16px; letter-spacing: -0.5px;
+  text-decoration: none; color: var(--text);
+}
+.nav-logo-mark {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.nav-links { display: flex; gap: 32px; align-items: center; }
+.nav-links a {
+  color: var(--dim); text-decoration: none; font-size: 14px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-cta {
+  background: var(--accent); color: #0B0F1A; padding: 10px 22px;
+  border-radius: 10px; font-weight: 600; font-size: 14px;
+  text-decoration: none; transition: all 0.2s;
+}
+.nav-cta:hover { background: #5BD4A8; transform: translateY(-1px); }
+
+/* ── Hero ── */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  padding: 140px 32px 80px;
+  position: relative;
+}
+.hero::before {
+  content: '';
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 800px; height: 800px;
+  background: radial-gradient(circle, rgba(110,231,183,0.06) 0%, rgba(129,140,248,0.04) 40%, transparent 70%);
+  pointer-events: none;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 20px;
+  border: 1px solid var(--border);
+  background: rgba(17,24,39,0.6);
+  font-size: 12px; font-weight: 500; color: var(--dim);
+  margin-bottom: 32px;
+  animation: fadeUp 0.8s ease both;
+}
+.hero-badge span { color: var(--accent); }
+.hero h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(42px, 7vw, 80px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -2px;
+  max-width: 900px;
+  animation: fadeUp 0.8s ease 0.1s both;
+}
+.hero h1 em {
+  font-style: italic;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero p {
+  font-size: 18px; color: var(--dim); max-width: 560px;
+  line-height: 1.7; margin-top: 24px; font-weight: 300;
+  animation: fadeUp 0.8s ease 0.2s both;
+}
+.hero-cta-row {
+  display: flex; gap: 16px; margin-top: 40px; flex-wrap: wrap; justify-content: center;
+  animation: fadeUp 0.8s ease 0.3s both;
+}
+.btn-primary {
+  background: var(--accent); color: #0B0F1A; padding: 14px 32px;
+  border-radius: 12px; font-weight: 600; font-size: 15px;
+  text-decoration: none; transition: all 0.25s; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary:hover { background: #5BD4A8; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(110,231,183,0.2); }
+.btn-secondary {
+  background: transparent; color: var(--text); padding: 14px 32px;
+  border-radius: 12px; font-weight: 500; font-size: 15px;
+  text-decoration: none; border: 1px solid var(--border); transition: all 0.25s;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-secondary:hover { border-color: var(--dim); background: rgba(30,41,59,0.3); }
+
+/* ── Stats strip ── */
+.stats-strip {
+  display: flex; justify-content: center; gap: 64px; flex-wrap: wrap;
+  padding: 48px 32px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  animation: fadeUp 0.8s ease 0.4s both;
+}
+.stat { text-align: center; }
+.stat-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 32px; font-weight: 700; color: var(--accent);
+}
+.stat-label { font-size: 13px; color: var(--dim); margin-top: 4px; font-weight: 400; }
+
+/* ── Features ── */
+.features {
+  padding: 100px 48px;
+  max-width: 1200px; margin: 0 auto;
+}
+.features-header {
+  text-align: center; margin-bottom: 64px;
+}
+.features-header h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 400; letter-spacing: -1px;
+}
+.features-header p { color: var(--dim); font-size: 16px; margin-top: 12px; max-width: 500px; margin-left: auto; margin-right: auto; }
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.feature-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 28px;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.feature-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.feature-card:hover { border-color: rgba(110,231,183,0.2); transform: translateY(-4px); }
+.feature-card:hover::before { opacity: 1; }
+.feature-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: rgba(110,231,183,0.08);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 20px;
+}
+.feature-card h3 { font-size: 17px; font-weight: 600; margin-bottom: 8px; letter-spacing: -0.3px; }
+.feature-card p { color: var(--dim); font-size: 14px; line-height: 1.65; }
+
+/* ── Tool section ── */
+.tool-section {
+  padding: 80px 32px 100px;
+  position: relative;
+}
+.tool-section::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 10%, var(--bg2) 90%, var(--bg) 100%);
+  z-index: -1;
+}
+.tool-header {
+  text-align: center; margin-bottom: 48px; max-width: 700px; margin-left: auto; margin-right: auto;
+}
+.tool-header h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 400; letter-spacing: -1px;
+}
+.tool-header p { color: var(--dim); font-size: 16px; margin-top: 12px; line-height: 1.6; }
+.tool-hint {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-top: 16px; padding: 8px 16px; border-radius: 10px;
+  background: rgba(110,231,183,0.08); border: 1px solid rgba(110,231,183,0.15);
+  font-size: 13px; color: var(--accent); font-weight: 500;
+}
+
+.tool-frame-wrapper {
+  max-width: 1280px; margin: 0 auto;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: 0 20px 80px rgba(0,0,0,0.4), 0 0 0 1px rgba(110,231,183,0.05);
+  position: relative;
+}
+.tool-frame-bar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex; align-items: center; gap: 8px;
+}
+.tool-dot { width: 10px; height: 10px; border-radius: 50%; }
+.tool-dot:nth-child(1) { background: #FF5F57; }
+.tool-dot:nth-child(2) { background: #FFBD2E; }
+.tool-dot:nth-child(3) { background: #28C840; }
+.tool-frame-url {
+  margin-left: 16px; padding: 5px 14px;
+  background: rgba(30,41,59,0.5); border-radius: 6px;
+  font-size: 11px; color: var(--dim); font-family: 'JetBrains Mono', monospace;
+  flex: 1; max-width: 400px;
+}
+.tool-frame-wrapper iframe {
+  width: 100%; height: 850px; border: none; display: block;
+  background: var(--bg2);
+}
+
+/* ── How it works ── */
+.how-section {
+  padding: 100px 48px;
+  max-width: 900px; margin: 0 auto;
+}
+.how-section h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 400; letter-spacing: -1px;
+  text-align: center; margin-bottom: 56px;
+}
+.how-steps { display: flex; flex-direction: column; gap: 0; }
+.how-step {
+  display: flex; gap: 24px; padding: 28px 0;
+  border-bottom: 1px solid var(--border);
+}
+.how-step:last-child { border-bottom: none; }
+.how-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 28px; font-weight: 700; color: var(--accent);
+  opacity: 0.4; width: 48px; flex-shrink: 0;
+  line-height: 1.2;
+}
+.how-step h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+.how-step p { color: var(--dim); font-size: 14px; line-height: 1.6; }
+
+/* ── CTA section ── */
+.cta-section {
+  padding: 100px 48px;
+  text-align: center;
+}
+.cta-card {
+  max-width: 700px; margin: 0 auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 64px 48px;
+  position: relative;
+  overflow: hidden;
+}
+.cta-card::before {
+  content: '';
+  position: absolute; top: -100px; left: 50%; transform: translateX(-50%);
+  width: 500px; height: 300px;
+  background: radial-gradient(circle, rgba(110,231,183,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.cta-card h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 36px; font-weight: 400; letter-spacing: -1px;
+  margin-bottom: 12px;
+}
+.cta-card p { color: var(--dim); font-size: 15px; line-height: 1.6; margin-bottom: 32px; max-width: 480px; margin-left: auto; margin-right: auto; }
+
+/* ── Footer ── */
+footer {
+  padding: 32px 48px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; color: var(--dim);
+}
+footer a { color: var(--dim); text-decoration: none; transition: color 0.2s; }
+footer a:hover { color: var(--accent); }
+
+/* ── Animations ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.reveal {
+  opacity: 0; transform: translateY(30px);
+  transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal.visible {
+  opacity: 1; transform: translateY(0);
+}
+
+/* ── Mobile ── */
+@media (max-width: 900px) {
+  nav { padding: 16px 20px; }
+  .nav-links { gap: 16px; }
+  .nav-links a:not(.nav-cta) { display: none; }
+  .hero { padding: 120px 20px 60px; }
+  .features { padding: 60px 20px; }
+  .features-grid { grid-template-columns: 1fr; }
+  .tool-section { padding: 60px 16px 80px; }
+  .tool-frame-wrapper iframe { height: 700px; }
+  .how-section { padding: 60px 20px; }
+  .cta-section { padding: 60px 20px; }
+  .cta-card { padding: 40px 24px; }
+  .stats-strip { gap: 32px; padding: 32px 20px; }
+  footer { flex-direction: column; gap: 12px; text-align: center; padding: 24px 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-mark">⚡</div>
+    Utilization Engine
+  </a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#tool">Try It</a>
+    <a href="#how">How It Works</a>
+    <a href="#tool" class="nav-cta">Launch Tool ↓</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-badge">
+    <span>●</span> Free interactive tool — no signup required
+  </div>
+  <h1>Know your <em>real</em> margins before they surprise you</h1>
+  <p>Most services companies track revenue. Few track where it actually comes from — or what it costs them per person, per project, per hour. This tool fixes that.</p>
+  <div class="hero-cta-row">
+    <a href="#tool" class="btn-primary">Try the Engine ↓</a>
+    <a href="#how" class="btn-secondary">See how it works</a>
+  </div>
+</section>
+
+<!-- Stats -->
+<div class="stats-strip">
+  <div class="stat">
+    <div class="stat-num mono">5</div>
+    <div class="stat-label">Interactive views</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num mono">100%</div>
+    <div class="stat-label">Live recalculation</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num mono">0</div>
+    <div class="stat-label">Signup required</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num mono">∞</div>
+    <div class="stat-label">Scenarios to model</div>
+  </div>
+</div>
+
+<!-- Features -->
+<section class="features" id="features">
+  <div class="features-header reveal">
+    <h2>Built for founders who sell time</h2>
+    <p>Agencies, consultancies, fractional teams — if you bill for expertise, this is your cockpit.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <div class="feature-icon">👥</div>
+      <h3>Team × Project Matrix</h3>
+      <p>Map every person to every project with hours allocated. See who's overloaded, who has spare capacity, and where the gaps are — in one grid.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">📊</div>
+      <h3>Utilization Tracking</h3>
+      <p>Actual vs. target utilization per person. Know immediately when someone drops below threshold or runs hot — before it hits your P&L.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">💰</div>
+      <h3>Rate Arbitrage View</h3>
+      <p>What you charge the client per hour vs. what you pay the person. See the spread, the margin, and the monthly profit — per assignment.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🎯</div>
+      <h3>Project Margins</h3>
+      <p>Retainer minus blended people cost. Rate multiplier. Effective billing rate. Everything you need to know about each client's profitability.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">⚡</div>
+      <h3>Contribution Analysis</h3>
+      <p>See each team member's contribution: revenue they generate minus their full cost. Identify who drives profit and who's on the bench.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">✏️</div>
+      <h3>Fully Editable</h3>
+      <p>Every number is an input. Toggle edit mode, plug in your real data — team costs, retainers, hour allocations — and watch the model recalculate instantly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Tool -->
+<section class="tool-section" id="tool">
+  <div class="tool-header reveal">
+    <h2>Try it now — your data stays in your browser</h2>
+    <p>Nothing is stored, nothing is sent anywhere. Plug in your team, your clients, your numbers. See what's working and what's leaking.</p>
+    <div class="tool-hint">💡 Click "Edit Data" inside the tool to start customizing</div>
+  </div>
+  <div class="tool-frame-wrapper reveal">
+    <div class="tool-frame-bar">
+      <div class="tool-dot"></div>
+      <div class="tool-dot"></div>
+      <div class="tool-dot"></div>
+      <div class="tool-frame-url">utilization-engine</div>
+    </div>
+    <iframe
+      src="https://emilio-cfo.github.io/compound-interest-calculator/utilization_dashboard.html"
+      title="Staffing & Utilization Engine"
+      loading="lazy">
+    </iframe>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="how-section" id="how">
+  <h2 class="reveal">Three inputs, full visibility</h2>
+  <div class="how-steps">
+    <div class="how-step reveal">
+      <div class="how-num">01</div>
+      <div>
+        <h3>Add your team</h3>
+        <p>Enter each person's role, monthly cost, available hours, and target utilization. The tool calculates their hourly cost and billable capacity automatically.</p>
+      </div>
+    </div>
+    <div class="how-step reveal">
+      <div class="how-num">02</div>
+      <div>
+        <h3>Add your clients</h3>
+        <p>Enter each project's monthly retainer and service tier. The tool derives the effective hourly rate you're charging — before you even assign anyone.</p>
+      </div>
+    </div>
+    <div class="how-step reveal">
+      <div class="how-num">03</div>
+      <div>
+        <h3>Map the hours</h3>
+        <p>Use the allocation matrix to assign hours per person per project. Every KPI — utilization, margins, contribution, rate arbitrage — updates live as you type.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-card reveal">
+    <h2>Stop guessing your margins</h2>
+    <p>Most services founders only discover utilization problems after they've already hit the bottom line. This tool gives you the visibility to act early.</p>
+    <a href="#tool" class="btn-primary">Launch the Engine ↑</a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <span>Staffing & Utilization Engine — Free tool for services company founders</span>
+  <span>No data collected · No signup · Runs entirely in your browser</span>
+</footer>
+
+<!-- Scroll reveal -->
+<script>
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
